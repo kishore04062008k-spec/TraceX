@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TraceX - Analyze files and URLs for malware</title>
+    <meta name="description" content="Scan files, URLs, domains, and IPs for malware and threats using TraceX's advanced security analysis engine.">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDKs (Compatibility build — works without a bundler) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow" id="bg-glow"></div>
+    <div class="bg-particles">
+        <div class="particle" style="left: 5%;"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+    </div>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-left">
+            <div class="logo" id="logo-home" style="cursor:pointer">
+                <div class="logo-icon"><div class="logo-inner"></div></div>
+                <span>TraceX</span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="#" class="active" id="nav-home">Home</a></li>
+                <li><a href="#" id="nav-reports">Reports</a></li>
+                <li><a href="#" id="nav-history">History</a></li>
+                <li><a href="#" id="nav-collection">Collection</a></li>
+                <li><a href="#" id="nav-about">About</a></li>
+            </ul>
+        </div>
+        <div class="nav-right">
+            <button class="btn-signin" id="btn-signin-nav">Sign In</button>
+            <button class="btn-signup" id="btn-signup-nav">Sign Up</button>
+        </div>
+    </nav>
+
+    <!-- ===== HOME PAGE ===== -->
+    <main class="hero" id="page-home">
+
+        <h1 class="hero-title">
+            Analyze suspicious files, URLs<br>
+            <span class="gradient-cyan">&amp; detect</span> <span class="gradient-purple">malware</span>
+        </h1>
+
+        <p class="hero-subtitle">
+            Instantly scan files, domains, IPs, and URLs to detect malware and<br>
+            other breaches, automatically share them with the security community.
+        </p>
+
+        <div class="scan-card">
+            <div class="card-tabs">
+                <button class="tab-btn" data-tab="file" id="tab-file-btn"><i class="fa-regular fa-file"></i> File</button>
+                <button class="tab-btn active" data-tab="url" id="tab-url-btn"><i class="fa-solid fa-globe"></i> URL</button>
+                <button class="tab-btn" data-tab="search" id="tab-search-btn"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+            </div>
+            <div class="card-content">
+                <!-- URL Tab -->
+                <div id="tab-url" class="tab-pane active">
+                    <label for="url-input" class="input-label">Enter a URL to analyze</label>
+                    <div class="input-group">
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-link input-icon"></i>
+                            <input type="text" id="url-input" placeholder="http://example.com/file.ext" autocomplete="off">
+                        </div>
+                        <button class="btn-scan" id="btn-scan-url"><i class="fa-solid fa-magnifying-glass"></i> Scan URL</button>
+                    </div>
+                </div>
+                <!-- File Tab -->
+                <div id="tab-file" class="tab-pane">
+                    <label class="input-label">Upload a file to analyze</label>
+                    <div class="file-upload-area" id="drop-zone">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <p>Drag and drop a file, or click to select</p>
+                        <input type="file" id="file-input" hidden>
+                        <button class="btn-upload" id="btn-choose-file">Choose File</button>
+                        <p id="file-name-display" style="margin-top:0.6rem; color:#60a5fa; font-size:0.9rem;"></p>
+                    </div>
+                    <button class="btn-scan btn-scan-file" id="btn-scan-file" style="display:none; margin-top: 0.5rem;"><i class="fa-solid fa-shield-halved"></i> Scan File</button>
+                </div>
+                <!-- Search Tab -->
+                <div id="tab-search" class="tab-pane">
+                    <label for="search-input" class="input-label">Search for domain, IP, or hash</label>
+                    <div class="input-group">
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-magnifying-glass input-icon"></i>
+                            <input type="text" id="search-input" placeholder="example.com, 1.1.1.1, or SHA-256" autocomplete="off">
+                        </div>
+                        <button class="btn-scan" id="btn-scan-search"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+                    </div>
+                </div>
+                <p class="terms-text">By submitting data above, you are agreeing to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===== SCANNING OVERLAY ===== -->
+    <div class="scanning-overlay" id="scanning-overlay">
+        <div class="scanning-box">
+            <div class="scan-ring">
+                <div class="scan-ring-inner"></div>
+            </div>
+            <p class="scan-status-text" id="scan-status-text">Initializing scan engines...</p>
+            <div class="scan-progress-bar"><div class="scan-progress-fill" id="scan-progress-fill"></div></div>
+            <p class="scan-count-text" id="scan-count-text">0 / 72 engines checked</p>
+        </div>
+    </div>
+
+    <!-- ===== RESULTS PAGE ===== -->
+    <main class="results-page" id="page-results" style="display:none;">
+        <!-- Top: verdict banner -->
+        <div class="result-banner" id="result-banner">
+            <div class="banner-inner">
+                <i class="fa-solid fa-circle-check banner-icon" id="banner-icon"></i>
+                <span id="banner-text">No security vendors flagged this URL as malicious</span>
+            </div>
+            <div class="banner-actions">
+                <button class="banner-btn" id="btn-reanalyze"><i class="fa-solid fa-rotate-right"></i> Reanalyze</button>
+                <button class="banner-btn" id="btn-newsearch"><i class="fa-solid fa-magnifying-glass"></i> New Scan</button>
+                <button class="banner-btn voice-btn" id="btn-voice"><i class="fa-solid fa-volume-high"></i> AI Voice</button>
+            </div>
+        </div>
+
+        <!-- AI Voice transcript panel -->
+        <div class="voice-panel" id="voice-panel" style="display:none;">
+            <div class="voice-panel-header">
+                <i class="fa-solid fa-robot"></i>
+                <span>AI Risk Analysis</span>
+                <div class="voice-wave" id="voice-wave">
+                    <span></span><span></span><span></span><span></span><span></span>
+                </div>
+            </div>
+            <p class="voice-transcript" id="voice-transcript"></p>
+        </div>
+
+
+        <!-- Meta block -->
+        <div class="result-meta-block">
+            <div class="meta-left">
+                <!-- Score gauge -->
+                <div class="gauge-wrapper">
+                    <svg viewBox="0 0 120 120" class="gauge-svg" id="gauge-svg">
+                        <circle cx="60" cy="60" r="50" class="gauge-bg"/>
+                        <circle cx="60" cy="60" r="50" class="gauge-fill" id="gauge-fill"
+                            stroke-dasharray="314" stroke-dashoffset="314"/>
+                    </svg>
+                    <div class="gauge-label">
+                        <span class="gauge-score" id="gauge-score">0</span>
+                        <span class="gauge-total" id="gauge-total">/ 72</span>
+                    </div>
+                </div>
+                <div class="gauge-legend">
+                    <span class="legend-label" id="legend-label">Community Score</span>
+                    <span class="legend-num" id="legend-num">0</span>
+                </div>
+            </div>
+            <div class="meta-center">
+                <p class="meta-url" id="meta-url">https://example.com</p>
+                <p class="meta-domain" id="meta-domain">example.com</p>
+                <div class="meta-tags" id="meta-tags"></div>
+            </div>
+            <div class="meta-right">
+                <div class="meta-stat"><span class="ms-label">Status</span><span class="ms-val" id="ms-status">200</span></div>
+                <div class="meta-stat"><span class="ms-label">Content type</span><span class="ms-val" id="ms-content">text/html</span></div>
+                <div class="meta-stat"><span class="ms-label">Last Analysis Date</span><span class="ms-val" id="ms-date">just now</span></div>
+            </div>
+        </div>
+
+        <!-- Result Tabs -->
+        <div class="res-tabs-wrapper">
+            <div class="res-tabs">
+                <button class="res-tab active" data-rtab="detection">DETECTION</button>
+                <button class="res-tab" data-rtab="details">DETAILS</button>
+                <button class="res-tab" data-rtab="relations">LOCATION</button>
+                <button class="res-tab" data-rtab="community">COMMUNITY <span class="res-tab-badge" id="community-count">280</span></button>
+            </div>
+        </div>
+
+        <div class="res-content-wrap">
+            <!-- DETECTION TAB -->
+            <div id="rtab-detection" class="res-pane active">
+                <div class="vendor-section-header">
+                    <span>Security vendors' analysis <i class="fa-solid fa-circle-info" style="color:var(--text-muted);font-size:0.85rem;"></i></span>
+                    <span class="automate-link">Do you want to automate checks?</span>
+                </div>
+                <div class="vendor-filter-bar" id="vendor-filter-bar"></div>
+                <div class="vendor-grid-wrapper">
+                    <div class="vendor-grid" id="vendor-grid"></div>
+                    <div class="vendor-show-more" id="vendor-show-more">
+                        <button class="btn-show-more" id="btn-toggle-vendors">
+                            View all results <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DETAILS TAB -->
+            <div id="rtab-details" class="res-pane">
+                <div class="details-table" id="details-table"></div>
+            </div>
+
+            <!-- RELATIONS/LOCATION TAB -->
+            <div id="rtab-relations" class="res-pane">
+                <div id="location-content" class="location-grid">
+                    <!-- Geolocation details will be injected here -->
+                </div>
+            </div>
+
+            <!-- COMMUNITY TAB -->
+            <div id="rtab-community" class="res-pane">
+                <div class="community-votes" id="community-votes"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===== REPORTS PAGE ===== -->
+    <main class="reports-page" id="page-reports" style="display: none;">
+        <div class="reports-container">
+            <div class="reports-header">
+                <h2><i class="fa-solid fa-shield-halved"></i> Submit a Threat Report</h2>
+                <p>Found a false positive or an undetected threat? Submit a detailed report and our analysts will investigate it immediately.</p>
+            </div>
+            <form class="reports-form" id="reports-form">
+                <div class="form-row">
+                    <div class="auth-input-group" style="flex:1;">
+                        <label>Your Name</label>
+                        <div class="input-wrapper">
+                            <i class="fa-regular fa-user auth-icon"></i>
+                            <input type="text" id="report-name" name="name" placeholder="John Doe" required>
+                        </div>
+                    </div>
+                    <div class="auth-input-group" style="flex:1;">
+                        <label>Email Address</label>
+                        <div class="input-wrapper">
+                            <i class="fa-regular fa-envelope auth-icon"></i>
+                            <input type="email" id="report-email" name="email" placeholder="you@example.com" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="auth-input-group" style="margin-top: 1rem;">
+                    <label>Report Details</label>
+                    <div class="input-wrapper" style="align-items: flex-start; padding-top: 0.8rem;">
+                        <i class="fa-regular fa-message auth-icon" style="top: 1.2rem;"></i>
+                        <textarea id="report-content" name="message" placeholder="Describe the threat, provide URLs, hashes, or any relevant evidence..." rows="6" required style="background: transparent; border: none; color: var(--text-main); width: 100%; padding: 0.2rem 1.2rem 0.9rem 3rem; font-size: 0.95rem; outline: none; font-family: 'Inter', sans-serif; resize: vertical;"></textarea>
+                    </div>
+                </div>
+                <input type="hidden" name="_captcha" value="false">
+                <input type="hidden" name="_subject" value="New Threat Report - TraceX">
+
+                <button type="submit" class="auth-submit" style="margin-top: 1.5rem;">
+                    <i class="fa-solid fa-paper-plane" style="margin-right: 8px;"></i> Send Report to TraceX Support
+                </button>
+            </form>
+        </div>
+    </main>
+ 
+    <main class="hero history-view" id="page-history" style="display:none; padding-top: 5rem; flex-direction:column; align-items:center;">
+        <div class="container" style="width:100%; max-width:1100px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3rem; gap:1.5rem; flex-wrap:wrap;">
+                <div>
+                    <h2 class="section-title">Scan History</h2>
+                    <p class="section-subtitle">Real-time stats and complete history of your past security scans.</p>
+                </div>
+                <button class="btn-signin" style="border-color:rgba(240,69,96,0.3); color:#f04560;" id="btn-clear-history">
+                    <i class="fa-solid fa-trash-can" style="margin-right:8px;"></i> Clear All History
+                </button>
+            </div>
+
+            <!-- History Stats Row -->
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:1.5rem; margin-bottom:3rem;">
+                <div class="stat-box" style="background:rgba(59, 130, 246, 0.04); border-color:rgba(59, 130, 246, 0.2);">
+                    <div class="stat-num" id="hist-stat-total">0</div>
+                    <div class="stat-lbl">Total Scans Performed</div>
+                </div>
+                <div class="stat-box" style="background:rgba(240, 69, 96, 0.04); border-color:rgba(240, 69, 96, 0.2);">
+                    <div class="stat-num" id="hist-stat-malicious" style="color:#f04560;">0</div>
+                    <div class="stat-lbl">Malicious Threats Detected</div>
+                </div>
+                <div class="stat-box" style="background:rgba(34, 211, 163, 0.04); border-color:rgba(34, 211, 163, 0.2);">
+                    <div class="stat-num" id="hist-stat-safe" style="color:#22d3a3;">0</div>
+                    <div class="stat-lbl">Clean & Safe Assets</div>
+                </div>
+            </div>
+
+            <!-- Filter Controls -->
+            <div style="display:flex; align-items:center; gap:1rem; margin-bottom:2rem; flex-wrap:wrap;">
+                <span style="color:var(--text-muted); font-size:0.9rem; font-weight:600; text-transform:uppercase; letter-spacing:1px;">Filter Results:</span>
+                <div style="display:flex; gap:0.6rem;">
+                    <button class="vfilter active" data-hfilter="all">
+                        <i class="fa-solid fa-list-ul"></i> All Scans
+                    </button>
+                    <button class="vfilter" data-hfilter="malicious">
+                        <i class="fa-solid fa-virus-slash"></i> Malicious Only
+                    </button>
+                    <button class="vfilter" data-hfilter="safe">
+                        <i class="fa-solid fa-shield-check"></i> Safe Only
+                    </button>
+                </div>
+            </div>
+
+            <!-- History List Container -->
+            <div id="history-grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap:1.5rem;">
+                <!-- scan items added here -->
+            </div>
+
+            <!-- Null State -->
+            <div id="history-empty" style="display:none; flex-direction:column; align-items:center; justify-content:center; padding:5rem 2rem; background:rgba(255,255,255,0.02); border:2px dashed rgba(255,255,255,0.05); border-radius:24px; text-align:center;">
+                <div style="width:80px; height:80px; background:rgba(59, 130, 246, 0.1); color:#3b82f6; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:2rem; margin-bottom:1.5rem;">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                </div>
+                <h3 style="color:var(--text-main); margin-bottom:0.5rem;">No History Yet</h3>
+                <p style="color:var(--text-muted); max-width:400px; line-height:1.6;">You haven't performed any scans yet. Start scanning suspicious URLs, files, or domains to see them here.</p>
+                <button class="btn-primary" onclick="goHome()" style="margin-top:1.5rem; padding:0.6rem 2rem; font-size:0.9rem;">Go to Scanner</button>
+            </div>
+        </div>
+    </main>
+
+    <main class="hero collection-view" id="page-collection" style="display:none; padding-top: 5rem; flex-direction:column; align-items:center;">
+        <div class="container" style="width:100%; max-width:1100px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2rem; gap:1.5rem; flex-wrap:wrap;">
+                <div style="flex:1; min-width:300px;">
+                    <h2 class="section-title">Community Labs & Packs</h2>
+                    <p class="section-subtitle">Discover and share curated threat intelligence from the TraceX community.</p>
+                </div>
+                <button class="btn-primary" id="btn-open-col-modal">
+                    <i class="fa-solid fa-plus-circle" style="margin-right:8px;"></i> Create Collection
+                </button>
+            </div>
+
+            <!-- Collection Search Bar -->
+            <div style="width:100%; margin-bottom:2.5rem; position:relative;">
+                <div class="input-wrapper" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:0.2rem 0.5rem; position:relative;">
+                    <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:1.5rem; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:1.1rem;"></i>
+                    <input type="text" id="collection-search-input" placeholder="Search by collection name, description, or keyword..." style="background:transparent; border:none; color:white; width:100%; padding:1rem 1rem 1rem 3.5rem; outline:none; font-size:1rem; font-family:inherit;">
+                </div>
+            </div>
+
+            <div id="collection-empty" style="display:none; flex-direction:column; align-items:center; justify-content:center; padding:5rem 2rem; background:rgba(255,255,255,0.02); border:2px dashed rgba(255,255,255,0.05); border-radius:24px; text-align:center;">
+                <div style="width:80px; height:80px; background:rgba(59, 130, 246, 0.1); color:#3b82f6; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:2rem; margin-bottom:1.5rem;">
+                    <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <h3 style="color:var(--text-main); margin-bottom:0.5rem;">No Collections Yet</h3>
+                <p style="color:var(--text-muted); max-width:400px; line-height:1.6;">Start by creating your first collection to organize threat intelligence and share it with the community.</p>
+            </div>
+
+            <div class="collection-grid" id="collection-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:1.5rem; width:100%;">
+                <!-- Collections dynamically added here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- ===== ABOUT PAGE ===== -->
+    <main class="hero about-view" id="page-about" style="display:none; padding-top: 5rem; flex-direction:column; align-items:center;">
+        <div class="container" style="width:100%; max-width:850px;">
+            <div style="text-align:center; margin-bottom:3.5rem;">
+                <div style="width:60px; height:60px; background:rgba(59, 130, 246, 0.1); color:#60a5fa; border-radius:16px; display:inline-flex; align-items:center; justify-content:center; font-size:1.8rem; margin-bottom:1.5rem; transform: rotate(-10deg);">
+                    <i class="fa-solid fa-circle-info"></i>
+                </div>
+                <h2 class="section-title">About TraceX</h2>
+                <p class="section-subtitle">Empowering digital safety through advanced intelligence.</p>
+            </div>
+
+            <div class="about-card" style="background:var(--card-bg); border:1px solid var(--glass-border); padding:3rem; border-radius:24px; box-shadow:var(--shadow-lg); line-height:1.8; color:rgba(255,255,255,0.85); font-size:1.05rem;">
+                <p style="margin-bottom:1.8rem;">
+                    <strong style="color:var(--text-main); font-weight:800;">TraceX</strong> is a powerful <strong style="color:var(--text-main);">online security tool</strong> that helps users <strong style="color:var(--text-main);">detect and analyze suspicious files, URLs, and domains in real time</strong>. By leveraging <strong style="color:var(--text-main);">multiple antivirus engines</strong> and <strong style="color:var(--text-main);">advanced threat intelligence</strong>, TraceX provides <strong style="color:var(--text-main);">detailed insights</strong> to identify <strong style="color:var(--text-main);">malware, phishing attempts, and other cyber threats</strong>.
+                </p>
+
+                <p style="margin-bottom:1.8rem;">
+                    Users can simply <strong style="color:var(--text-main);">upload a file or enter a URL</strong> to scan it instantly. TraceX <strong style="color:var(--text-main);">aggregates results</strong> from various security sources, offering a <strong style="color:var(--text-main);">comprehensive report</strong> that helps users make <strong style="color:var(--text-main);">informed decisions</strong> about potential risks.
+                </p>
+
+                <p style="margin-bottom:1.8rem;">
+                    In addition, TraceX can <strong style="color:var(--text-main);">identify the location of URLs and domains</strong>, giving users insight into <strong style="color:var(--text-main);">where a website or server is hosted</strong>. This helps in <strong style="color:var(--text-main);">understanding the origin of potential threats</strong> and increases <strong style="color:var(--text-main);">transparency</strong> during analysis.
+                </p>
+
+                <p style="margin-bottom:1.8rem;">
+                    TraceX also includes a <strong style="color:var(--text-main);">Collection feature</strong>, where users can explore <strong style="color:var(--text-main);">malicious files, URLs, domains, and IPs</strong> shared by the <strong style="color:var(--text-main);">community</strong>. This allows users to view <strong style="color:var(--text-main);">real-world threat data</strong>, including <strong style="color:var(--text-main);">descriptions and analysis</strong> contributed by others. Users can also <strong style="color:var(--text-main);">create and upload their own collections</strong>, helping build a <strong style="color:var(--text-main);">shared intelligence network</strong> and improving overall <strong style="color:var(--text-main);">threat awareness</strong>.
+                </p>
+
+                <p>
+                    With a <strong style="color:var(--text-main);">user-friendly interface</strong> and <strong style="color:var(--text-main);">fast scanning capabilities</strong>, TraceX is designed for <strong style="color:var(--text-main);">developers, cybersecurity enthusiasts</strong>, and <strong style="color:var(--text-main);">everyday users</strong> who want to <strong style="color:var(--text-main);">stay safe online</strong>.
+                </p>
+            </div>
+            
+            <div style="margin-top:2.5rem; text-align:center;">
+                <button class="btn-primary" onclick="goHome()" style="background:rgba(255,255,255,0.05); color:white; border:1px solid rgba(255,255,255,0.1); backdrop-filter:blur(10px);">
+                    <i class="fa-solid fa-arrow-left" style="margin-right:8px;"></i> Back to Home
+                </button>
+            </div>
+        </div>
+    </main>
+
+
+    <!-- ===== CREATE COLLECTION MODAL ===== -->
+    <div class="auth-modal" id="modal-collection" style="display:none;">
+        <div class="auth-box collection-modal-box" style="max-width: 600px; padding:2rem;">
+            <button class="auth-close" id="btn-close-col-modal"><i class="fa-solid fa-xmark"></i></button>
+            <div class="auth-header">
+                <div class="logo-icon auth-logo" style="margin: 0 auto 1rem auto;"><div class="logo-inner"></div></div>
+                <h2 style="font-size:1.5rem; margin-bottom:0.5rem;">Create Intelligence Collection</h2>
+                <p>Curate and share suspicious hashes, URLs, or domains.</p>
+            </div>
+
+            <div class="col-form" style="display:flex; flex-direction:column; gap:1.2rem; margin-top:1.5rem;">
+                <div class="auth-input-group">
+                    <label style="display:block; color:var(--text-muted); font-size:0.8rem; margin-bottom:0.4rem;">Collection Name</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-folder-open auth-icon"></i>
+                        <input type="text" id="col-title" placeholder="e.g., Q1 Malicious Phishing Campaign">
+                    </div>
+                </div>
+
+                <div class="auth-input-group">
+                    <label style="display:block; color:var(--text-muted); font-size:0.8rem; margin-bottom:0.4rem;">Description (Optional)</label>
+                    <div class="input-wrapper" style="padding:0">
+                        <textarea id="col-description" placeholder="Briefly describe what's in this collection..." style="background:transparent; border:none; color:white; width:100%; padding:0.8rem; resize:vertical; min-height:80px; outline:none; font-family:inherit;"></textarea>
+                    </div>
+                </div>
+
+                <div class="auth-input-group">
+                    <label style="display:block; color:var(--text-muted); font-size:0.8rem; margin-bottom:0.8rem;">Visibility Control</label>
+                    <div style="display:flex; gap:1rem;">
+                        <button type="button" class="visibility-toggle active" data-vis="private" id="btn-vis-private">
+                            <i class="fa-solid fa-lock" style="font-size: 0.9rem;"></i> <span>Private Pack</span>
+                        </button>
+                        <button type="button" class="visibility-toggle" data-vis="public" id="btn-vis-public">
+                            <i class="fa-solid fa-earth-americas" style="font-size: 0.9rem;"></i> <span>Public Lab</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-items-section">
+                    <label style="display:block; color:var(--text-muted); font-size:0.85rem; margin-bottom:0.8rem; text-transform:uppercase; letter-spacing:1px; font-weight:700;">Collection Items</label>
+                    <div id="col-items-container" style="display:flex; flex-direction:column; gap:0.8rem;">
+                        <!-- Initial row -->
+                        <div class="col-item-row" style="display:grid; grid-template-columns: 140px 1fr 40px; gap:0.8rem; align-items:center;">
+                            <select class="col-item-type" style="background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); color:white; border-radius:8px; padding:0.6rem; outline:none; font-size:0.9rem;">
+                                <option value="hash">File Hash</option>
+                                <option value="file">File (Auto Hash)</option>
+                                <option value="url">URL</option>
+                                <option value="domain">Domain</option>
+                                <option value="ip">IP Address</option>
+                            </select>
+                            <input type="text" class="col-item-value" placeholder="Enter suspicious value..." style="background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); color:white; border-radius:8px; padding:0.6rem; outline:none; font-size:0.9rem;">
+                            <button class="btn-remove-row" style="background:transparent; border:none; color:#f04560; cursor:pointer; font-size:1.1rem; opacity:0.6;"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                    <button class="btn-secondary" id="btn-add-col-item" style="margin-top:1rem; width:100%; border-style:dashed; opacity:0.7; font-size:0.85rem; padding:0.6rem;"><i class="fa-solid fa-plus"></i> Add Another Item</button>
+                </div>
+
+                <div style="display:flex; gap:1.2rem; margin-top:1.5rem;">
+                    <button class="btn-secondary" id="btn-cancel-collection" style="flex:1; justify-content:center;">Cancel</button>
+                    <button class="btn-primary" id="btn-save-collection" style="flex:2; justify-content:center;">Confirm & Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- ===== VIEW COLLECTION MODAL ===== -->
+    <div class="auth-modal" id="modal-view-collection" style="display:none;">
+        <div class="auth-box collection-modal-box" style="max-width: 650px; padding:2rem; border: 1px solid rgba(0, 198, 255, 0.2);">
+            <button class="auth-close" id="btn-close-view-col-modal"><i class="fa-solid fa-xmark"></i></button>
+            <div class="auth-header" style="text-align:left; align-items:flex-start;">
+                <div style="display:flex; justify-content:space-between; width:100%; align-items:flex-start;">
+                    <div>
+                        <h2 id="view-col-title" style="margin-bottom:0.4rem; font-size:1.6rem; color: #3b82f6;">Collection Details</h2>
+                        <p id="view-col-desc" style="font-size:0.95rem; line-height:1.5; color:var(--text-muted); max-width: 90%;">Detailed intelligence data for this curated security pack.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="view-col-content" style="margin-top:2rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.2rem; background:rgba(255,255,255,0.03); padding:0.8rem 1rem; border-radius:12px;">
+                    <h4 style="color:var(--text-main); font-size:0.9rem; text-transform:uppercase; letter-spacing:1px; margin:0;">Intelligence Items</h4>
+                    <button class="btn-primary" id="btn-share-collection" style="font-size:0.8rem; padding:0.4rem 1rem; background: #3b82f6; border:none; border-radius:6px; cursor:pointer;"><i class="fa-solid fa-copy"></i> Copy for Sharing</button>
+                </div>
+                <div id="view-col-items" style="display:flex; flex-direction:column; gap:0.8rem; max-height:450px; overflow-y:auto; padding-right:8px;">
+                    <!-- Items dynamically added here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== AUTH MODAL ===== -->
+    <div class="auth-modal" id="auth-modal">
+        <div class="auth-box">
+            <button class="auth-close" id="auth-close"><i class="fa-solid fa-xmark"></i></button>
+            
+            <div class="auth-header">
+                <div class="logo-icon auth-logo"><div class="logo-inner"></div></div>
+                <h2 id="auth-title">Welcome back</h2>
+                <p id="auth-subtitle">Sign in to TraceX to continue</p>
+            </div>
+            
+            <form class="auth-form" id="auth-form">
+                <div class="auth-input-group" id="auth-name-group" style="display:none;">
+                    <label>Full Name</label>
+                    <div class="input-wrapper">
+                        <i class="fa-regular fa-user auth-icon"></i>
+                        <input type="text" id="auth-name" placeholder="John Doe">
+                    </div>
+                </div>
+
+                <div class="auth-input-group">
+                    <label>Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="fa-regular fa-envelope auth-icon"></i>
+                        <input type="email" id="auth-email" placeholder="you@example.com" required>
+                    </div>
+                </div>
+
+                <div class="auth-input-group" id="auth-password-group">
+                    <label>Password</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-lock auth-icon"></i>
+                        <input type="password" id="auth-password" placeholder="••••••••" required>
+                    </div>
+                    <span class="forgot-password-link" id="forgot-password-link">Forgot password?</span>
+                </div>
+
+                <button type="button" class="auth-google-btn" id="auth-google-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24">
+                    <path fill="#fff" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#fff" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#fff" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#fff" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                <span class="auth-provider-text">Sign in with Google</span>
+            </button>
+            <button type="button" class="auth-github-btn" id="auth-github-btn" style="margin-top:0.6rem;">
+                <svg width="20" height="20" viewBox="0 0 24 24">
+                    <path fill="#fff" d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                </svg>
+                <span class="auth-provider-text">Sign in with GitHub</span>
+            </button>
+
+            <div class="auth-divider"><span>or</span></div>
+
+            <button type="submit" class="auth-submit" id="auth-submit-btn">Sign In</button>
+            </form>
+
+            <!-- Forgot Password View (hidden by default) -->
+            <div class="forgot-password-view" id="forgot-password-view" style="display:none;">
+                <div class="forgot-icon-wrap">
+                    <i class="fa-solid fa-envelope-circle-check"></i>
+                </div>
+                <h3>Reset your password</h3>
+                <p>Enter your email address and we'll send you a link to reset your password.</p>
+                <div class="auth-input-group" style="margin-top:1.2rem;">
+                    <label>Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="fa-regular fa-envelope auth-icon"></i>
+                        <input type="email" id="forgot-email" placeholder="you@example.com" required>
+                    </div>
+                </div>
+                <button type="button" class="auth-submit" id="forgot-submit-btn" style="margin-top:1.2rem; width:100;">
+                    <i class="fa-solid fa-paper-plane" style="margin-right:8px;"></i>Send Reset Link
+                </button>
+                <div class="forgot-status" id="forgot-status"></div>
+            </div>
+
+            <div class="auth-footer">
+                <p id="auth-toggle-text">Don't have an account? <span id="auth-toggle-btn">Sign Up</span></p>
+                <p id="forgot-back-text" style="display:none;"><span id="forgot-back-btn"><i class="fa-solid fa-arrow-left" style="margin-right:6px;"></i>Back to Sign In</span></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

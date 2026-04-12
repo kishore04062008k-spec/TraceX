@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "env": {
+    "VT_API_KEY": "127ea499920daa8b84b81d90a3f44e4f37329f6fc39e1eef95d7440d8ffb638b",
+    "GEMINI_KEY": "AIzaSyAWc4AXBQUqP3vLKxNLO2roUyjsArlKNDg"
+  },
+  "rewrites": [
+    { "source": "/api/scan/url", "destination": "/api/scan-url.py" },
+    { "source": "/api/scan/file", "destination": "/api/scan-file.py" },
+    { "source": "/api/scan/domain", "destination": "/api/scan-domain.py" },
+    { "source": "/api/scan/ip", "destination": "/api/scan-ip.py" },
+    { "source": "/api/poll", "destination": "/api/poll.py" },
+    { "source": "/api/get-upload-url", "destination": "/api/get-upload-url.py" },
+    { "source": "/api/search", "destination": "/api/search.py" },
+    { "source": "/api/voice-analysis", "destination": "/api/voice-analysis.py" },
+    { "source": "/api/whois", "destination": "/api/whois.py" },
+    { "source": "/api/(.*)", "destination": "/server.py" }
+  ],
+  "functions": {
+    "api/*.py": {
+      "maxDuration": 10,
+      "memory": 512
+    }
+  }
+}
